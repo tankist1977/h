@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BPMN — Нотация моделирования бизнес-процессов</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2332;
+    --bg-card-hover: #1f2b3d;
+    --accent: #f59e0b;
+    --accent-light: #fbbf24;
+    --accent-dark: #d97706;
+    --green: #10b981;
+    --green-dark: #059669;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --purple: #8b5cf6;
+    --cyan: #06b6d4;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border: #1e293b;
+    --border-light: #334155;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .presentation {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(60px);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .slide.exit-left {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* Background decorations */
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: -200px;
+    right: -200px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(245,158,11,0.06) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .slide::after {
+    content: '';
+    position: absolute;
+    bottom: -150px;
+    left: -150px;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(16,185,129,0.04) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* Slide number */
+  .slide-number {
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  /* Title slide */
+  .title-slide {
+    text-align: center;
+  }
+
+  .title-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.3);
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent-light);
+    margin-bottom: 30px;
+    animation: fadeInDown 0.8s ease;
+  }
+
+  .title-badge .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .title-main {
+    font-size: 72px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    animation: fadeInUp 0.8s ease 0.2s both;
+  }
+
+  .title-main .highlight {
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .title-sub {
+    font-size: 22px;
+    color: var(--text-secondary);
+    font-weight: 300;
+    max-width: 700px;
+    line-height: 1.6;
+    margin-bottom: 40px;
+    animation: fadeInUp 0.8s ease 0.4s both;
+  }
+
+  .title-meta {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    animation: fadeInUp 0.8s ease 0.6s both;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .meta-item .icon {
+    font-size: 18px;
+  }
+
+  /* Content slides */
+  .slide-header {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 40px;
+  }
+
+  .slide-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .slide-tag::before {
+    content: '';
+    width: 20px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .slide-title {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .slide-title .accent {
+    color: var(--accent);
+  }
+
+  .slide-content {
+    width: 100%;
+    max-width: 1200px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    width: 100%;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-light);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+
+  .card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-icon.amber { background: rgba(245,158,11,0.15); }
+  .card-icon.green { background: rgba(16,185,129,0.15); }
+  .card-icon.blue { background: rgba(59,130,246,0.15); }
+  .card-icon.purple { background: rgba(139,92,246,0.15); }
+  .card-icon.red { background: rgba(239,68,68,0.15); }
+  .card-icon.cyan { background: rgba(6,182,212,0.15); }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .card-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .card-shape {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    opacity: 0.15;
+    font-size: 40px;
+  }
+
+  /* BPMN Elements showcase */
+  .elements-showcase {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+  }
+
+  .element-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 24px;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .element-item:hover {
+    border-color: var(--accent);
+    transform: scale(1.03);
+  }
+
+  .element-shape {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .shape-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    background: rgba(245,158,11,0.1);
+  }
+
+  .shape-circle.double {
+    border: 3px double var(--green);
+    background: rgba(16,185,129,0.1);
+  }
+
+  .shape-rect {
+    width: 80px;
+    height: 50px;
+    border-radius: 10px;
+    border: 3px solid var(--blue);
+    background: rgba(59,130,246,0.1);
+  }
+
+  .shape-diamond {
+    width: 55px;
+    height: 55px;
+    border: 3px solid var(--purple);
+    background: rgba(139,92,246,0.1);
+    transform: rotate(45deg);
+  }
+
+  .shape-pool {
+    width: 80px;
+    height: 40px;
+    border: 3px solid var(--cyan);
+    background: rgba(6,182,212,0.1);
+    border-radius: 4px;
+  }
+
+  .shape-arrow {
+    width: 60px;
+    height: 4px;
+    background: var(--text-secondary);
+    position: relative;
+  }
+
+  .shape-arrow::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: -6px;
+    width: 0;
+    height: 0;
+    border-left: 12px solid var(--text-secondary);
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+  }
+
+  .shape-dashed {
+    width: 60px;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--text-muted) 0, var(--text-muted) 8px, transparent 8px, transparent 14px);
+    position: relative;
+  }
+
+  .element-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .element-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Diagram analysis */
+  .diagram-container {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    align-items: start;
+  }
+
+  .diagram-image {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+  }
+
+  .diagram-image img {
+    width: 100%;
+    border-radius: 8px;
+  }
+
+  .diagram-label {
+    position: absolute;
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .diagram-info {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .info-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    border-left: 4px solid var(--accent);
+  }
+
+  .info-block.green-border { border-left-color: var(--green); }
+  .info-block.blue-border { border-left-color: var(--blue); }
+  .info-block.purple-border { border-left-color: var(--purple); }
+
+  .info-block h4 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-block p, .info-block li {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .info-block ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .info-block ul li::before {
+    content: '→ ';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Flow visualization */
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 30px;
+    background: var(--bg-card);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  .flow-node {
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .flow-node.start { background: rgba(16,185,129,0.2); border: 2px solid var(--green); color: var(--green); border-radius: 30px; }
+  .flow-node.task { background: rgba(59,130,246,0.15); border: 2px solid var(--blue); color: var(--blue); border-radius: 8px; }
+  .flow-node.gateway { background: rgba(139,92,246,0.15); border: 2px solid var(--purple); color: var(--purple); border-radius: 4px; transform: rotate(0deg); }
+  .flow-node.end { background: rgba(239,68,68,0.15); border: 2px solid var(--red); color: var(--red); border-radius: 30px; }
+
+  .flow-arrow {
+    color: var(--text-muted);
+    font-size: 20px;
+  }
+
+  /* Two column layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    width: 100%;
+  }
+
+  .col-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  .col-section h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .col-section ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .col-section ul li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .col-section ul li:last-child {
+    border-bottom: none;
+  }
+
+  .col-section ul li .bullet {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-top: 7px;
+  }
+
+  .bullet.green { background: var(--green); }
+  .bullet.red { background: var(--red); }
+  .bullet.amber { background: var(--accent); }
+  .bullet.blue { background: var(--blue); }
+
+  /* Tools grid */
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    width: 100%;
+  }
+
+  .tool-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: all 0.3s ease;
+  }
+
+  .tool-card:hover {
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+  }
+
+  .tool-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    background: rgba(245,158,11,0.1);
+  }
+
+  .tool-info h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .tool-info p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .tool-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  .tool-tag.open { background: rgba(16,185,129,0.15); color: var(--green); }
+  .tool-tag.commercial { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .tool-tag.ai { background: rgba(139,92,246,0.15); color: var(--purple); }
+
+  /* Tips */
+  .tips-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    width: 100%;
+  }
+
+  .tip-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tip-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  }
+
+  .tip-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 36px;
+    font-weight: 900;
+    color: rgba(245,158,11,0.15);
+    position: absolute;
+    top: 12px;
+    right: 20px;
+  }
+
+  .tip-card h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--accent-light);
+  }
+
+  .tip-card p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* Navigation */
+  .nav-controls {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 1000;
+    background: rgba(17,24,39,0.9);
+    backdrop-filter: blur(20px);
+    padding: 10px 20px;
+    border-radius: 40px;
+    border: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-light);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.3s ease;
+  }
+
+  .nav-btn:hover {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .progress-bar {
+    width: 200px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .slide-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-width: 50px;
+    text-align: center;
+  }
+
+  /* Dots navigation */
+  .dots-nav {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot-nav {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border-light);
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .dot-nav.active {
+    background: var(--accent);
+    width: 24px;
+    border-radius: 4px;
+  }
+
+  /* Code block */
+  .code-block {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+    margin-top: 16px;
+  }
+
+  .code-line {
+    display: block;
+  }
+
+  .code-comment { color: var(--text-muted); }
+  .code-keyword { color: var(--purple); }
+  .code-string { color: var(--green); }
+  .code-function { color: var(--blue); }
+  .code-variable { color: var(--accent); }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 36px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Final slide */
+  .final-content {
+    text-align: center;
+  }
+
+  .final-icon {
+    font-size: 64px;
+    margin-bottom: 24px;
+  }
+
+  .final-title {
+    font-size: 48px;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+
+  .final-subtitle {
+    font-size: 20px;
+    color: var(--text-secondary);
+    margin-bottom: 40px;
+  }
+
+  .final-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #000;
+    padding: 16px 32px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.3s ease;
+  }
+
+  .final-cta:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 30px rgba(245,158,11,0.3);
+  }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .animate-in {
+    animation: fadeInUp 0.6s ease both;
+  }
+
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .slide { padding: 40px; }
+    .title-main { font-size: 48px; }
+    .slide-title { font-size: 32px; }
+    .elements-showcase { grid-template-columns: repeat(2, 1fr); }
+    .diagram-container { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .tools-grid { grid-template-columns: 1fr; }
+    .tips-container { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+  /* Mini diagram for slide */
+  .mini-bpmn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    flex-wrap: wrap;
+  }
+
+  .mini-node {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .mini-arrow {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Highlight box */
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.05));
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .highlight-box .h-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .highlight-box p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .highlight-box strong {
+    color: var(--accent-light);
+  }
+
+  /* Table */
+  .bpmn-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+  }
+
+  .bpmn-table th {
+    background: var(--bg-card);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    border-bottom: 2px solid var(--border);
+  }
+
+  .bpmn-table td {
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bpmn-table tr:hover td {
+    background: var(--bg-card);
+  }
+
+  .shape-indicator {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  .shape-indicator.circle {
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+  }
+
+  .shape-indicator.rect {
+    border-radius: 4px;
+    border: 2px solid var(--blue);
+  }
+
+  .shape-indicator.diamond {
+    border: 2px solid var(--purple);
+    transform: rotate(45deg);
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Lane visualization */
+  .lane-viz {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+
+  .lane-header {
+    background: var(--bg-card);
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lane-body {
+    padding: 20px;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .lane-body.lane-1 { background: rgba(59,130,246,0.05); }
+  .lane-body.lane-2 { background: rgba(16,185,129,0.05); }
+
+  .lane-node {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .lane-node.task-blue { background: rgba(59,130,246,0.2); border: 1px solid var(--blue); color: var(--blue); }
+  .lane-node.task-green { background: rgba(16,185,129,0.2); border: 1px solid var(--green); color: var(--green); }
+  .lane-node.gateway-purple { background: rgba(139,92,246,0.2); border: 1px solid var(--purple); color: var(--purple); }
+</style>
+</head>
+<body>
+
+<div class="presentation" id="presentation">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide title-slide active" data-slide="1">
+    <div class="title-badge"><span class="dot"></span> Презентация · 2026</div>
+    <h1 class="title-main">
+      Нотация <span class="highlight">BPMN</span>
+    </h1>
+    <p class="title-sub">
+      Business Process Model and Notation — универсальный визуальный язык для моделирования, анализа и автоматизации бизнес-процессов
+    </p>
+    <div class="title-meta">
+      <div class="meta-item"><span class="icon">📊</span> 12 слайдов</div>
+      <div class="meta-item"><span class="icon">⏱️</span> ~15 минут</div>
+      <div class="meta-item"><span class="icon">🎯</span> Практический разбор</div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: What is BPMN -->
+  <div class="slide" data-slide="2">
+    <div class="slide-number">02 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Введение</div>
+      <h2 class="slide-title">Что такое <span class="accent">BPMN</span>?</h2>
+    </div>
+    <div class="slide-content">
+      <div class="cards-grid">
+        <div class="card animate-in delay-1">
+          <div class="card-icon amber">🌐</div>
+          <div class="card-title">Международный стандарт</div>
+          <div class="card-desc">Разработан консорциумом Object Management Group (OMG). Текущая версия — BPMN 2.0, признана стандартом ISO.</div>
+        </div>
+        <div class="card animate-in delay-2">
+          <div class="card-icon green">🌉</div>
+          <div class="card-title">Мост между бизнесом и IT</div>
+          <div class="card-desc">Универсальный визуальный язык, одинаково понятный менеджерам, аналитикам, разработчикам и архитекторам.</div>
+        </div>
+        <div class="card animate-in delay-3">
+          <div class="card-icon blue">⚙️</div>
+          <div class="card-title">Исполняемые модели</div>
+          <div class="card-desc">BPMN 2.0 — executable. Модели можно напрямую загрузить в BPM-движки (Camunda, Flowable) для автоматического выполнения.</div>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <div class="h-icon">💡</div>
+        <p><strong>Главная цель BPMN</strong> — снизить риски недопонимания при передаче требований от бизнеса к разработке и создать единую семантику для описания процессов любой сложности.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: BPMN Elements -->
+  <div class="slide" data-slide="3">
+    <div class="slide-number">03 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Основы</div>
+      <h2 class="slide-title">Основные <span class="accent">элементы</span> BPMN</h2>
+    </div>
+    <div class="slide-content">
+      <div class="elements-showcase">
+        <div class="element-item animate-in delay-1">
+          <div class="element-shape"><div class="shape-circle"></div></div>
+          <div class="element-name">Событие (Event)</div>
+          <div class="element-desc">Круг. Инициирует, прерывает или завершает процесс. Бывает стартовым, промежуточным и конечным.</div>
+        </div>
+        <div class="element-item animate-in delay-2">
+          <div class="element-shape"><div class="shape-rect"></div></div>
+          <div class="element-name">Действие (Task)</div>
+          <div class="element-desc">Прямоугольник со скруглёнными углами. Конкретный шаг работы: ручной, автоматический, пользовательский.</div>
+        </div>
+        <div class="element-item animate-in delay-3">
+          <div class="element-shape"><div class="shape-diamond"></div></div>
+          <div class="element-name">Шлюз (Gateway)</div>
+          <div class="element-desc">Ромб. Управляет разветвлением/слиянием потоков: эксклюзивный (ИЛИ), параллельный (И), инклюзивный (И/ИЛИ).</div>
+        </div>
+        <div class="element-item animate-in delay-1">
+          <div class="element-shape"><div class="shape-arrow"></div></div>
+          <div class="element-name">Поток управления</div>
+          <div class="element-desc">Сплошная стрелка. Определяет последовательность выполнения действий в процессе.</div>
+        </div>
+        <div class="element-item animate-in delay-2">
+          <div class="element-shape"><div class="shape-dashed"></div></div>
+          <div class="element-name">Поток сообщений</div>
+          <div class="element-desc">Пунктирная стрелка. Обмен сообщениями между разными участниками (пулами) процесса.</div>
+        </div>
+        <div class="element-item animate-in delay-3">
+          <div class="element-shape"><div class="shape-pool"></div></div>
+          <div class="element-name">Участник (Pool/Lane)</div>
+          <div class="element-desc">Пул — организация, дорожка (Lane) — конкретная роль или должность внутри организации.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Elements table -->
+  <div class="slide" data-slide="4">
+    <div class="slide-number">04 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Справочник</div>
+      <h2 class="slide-title">Типы <span class="accent">шлюзов</span> и событий</h2>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div class="col-section">
+          <h3>🔷 Типы шлюзов</h3>
+          <table class="bpmn-table">
+            <thead>
+              <tr><th>Тип</th><th>Символ</th><th>Логика</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Эксклюзивный</td><td><span class="shape-indicator diamond"></span>✕</td><td>ИЛИ — выбор одного пути</td></tr>
+              <tr><td>Параллельный</td><td><span class="shape-indicator diamond"></span>+</td><td>И — одновременное выполнение</td></tr>
+              <tr><td>Инклюзивный</td><td><span class="shape-indicator diamond"></span>○</td><td>И/ИЛИ — один или несколько путей</td></tr>
+              <tr><td>Событийный</td><td><span class="shape-indicator diamond"></span>⏱</td><td>Ожидание события для выбора пути</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="col-section">
+          <h3>🟡 Типы событий</h3>
+          <table class="bpmn-table">
+            <thead>
+              <tr><th>Тип</th><th>Вид</th><th>Назначение</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Стартовое</td><td>Тонкий круг</td><td>Инициирует процесс</td></tr>
+              <tr><td>Промежуточное</td><td>Двойной круг</td><td>Прерывает / модифицирует</td></tr>
+              <tr><td>Конечное</td><td>Жирный круг</td><td>Завершает процесс</td></tr>
+              <tr><td>Граничное</td><td>На границе Task</td><td>Обработка исключений</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <div class="h-icon">🎯</div>
+        <p><strong>Правило:</strong> Базовых элементов (событие, задача, шлюз, поток) достаточно для описания <strong>80% повседневных задач</strong>. Полное изучение спецификации BPMN 2.0 требуется лишь для сложных интеграционных сценариев.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: User's diagram overview -->
+  <div class="slide" data-slide="5">
+    <div class="slide-number">05 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Практический пример</div>
+      <h2 class="slide-title">Разбор схемы: <span class="accent">Системный подход в менеджменте</span></h2>
+    </div>
+    <div class="slide-content">
+      <div class="diagram-container">
+        <div class="diagram-image">
+          <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'%3E%3Crect width='600' height='400' fill='%23111827'/%3E%3Crect x='20' y='20' width='260' height='360' rx='8' fill='none' stroke='%23f59e0b' stroke-width='2' opacity='0.3'/%3E%3Ctext x='30' y='40' fill='%23f59e0b' font-size='10' font-family='Inter'%3EАнализ системы%3C/text%3E%3Crect x='300' y='20' width='280' height='360' rx='8' fill='none' stroke='%2310b981' stroke-width='2' opacity='0.3'/%3E%3Ctext x='310' y='40' fill='%2310b981' font-size='10' font-family='Inter'%3EСинтез и управление%3C/text%3E%3Ccircle cx='150' cy='70' r='18' fill='none' stroke='%23f59e0b' stroke-width='3'/%3E%3Crect x='90' y='105' width='120' height='40' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='100' y='128' fill='%2394a3b8' font-size='9' font-family='Inter'%3EВыявление проблемы%3C/text%3E%3Crect x='90' y='160' width='120' height='40' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='95' y='183' fill='%2394a3b8' font-size='9' font-family='Inter'%3EОпределение границ%3C/text%3E%3Crect x='90' y='215' width='120' height='40' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='95' y='238' fill='%2394a3b8' font-size='9' font-family='Inter'%3EДекомпозиция%3C/text%3E%3Cpolygon points='150,285 170,305 150,325 130,305' fill='none' stroke='%238b5cf6' stroke-width='2'/%3E%3Crect x='340' y='130' width='130' height='35' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='348' y='152' fill='%2394a3b8' font-size='9' font-family='Inter'%3EАнализ связей%3C/text%3E%3Crect x='340' y='180' width='130' height='35' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='348' y='202' fill='%2394a3b8' font-size='9' font-family='Inter'%3EМоделирование%3C/text%3E%3Crect x='340' y='230' width='130' height='35' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='348' y='252' fill='%2394a3b8' font-size='9' font-family='Inter'%3EРазработка решений%3C/text%3E%3Crect x='340' y='280' width='130' height='35' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='348' y='302' fill='%2394a3b8' font-size='9' font-family='Inter'%3EКонтроль результатов%3C/text%3E%3Cpolygon points='405,335 420,350 405,365 390,350' fill='none' stroke='%238b5cf6' stroke-width='2'/%3E%3Ccircle cx='405' cy='385' r='14' fill='none' stroke='%2310b981' stroke-width='3'/%3E%3Ccircle cx='405' cy='385' r='10' fill='none' stroke='%2310b981' stroke-width='2'/%3E%3Crect x='90' y='280' width='120' height='40' rx='6' fill='none' stroke='%233b82f6' stroke-width='2'/%3E%3Ctext x='100' y='303' fill='%2394a3b8' font-size='9' font-family='Inter'%3EВнедрение изменений%3C/text%3E%3C/svg%3E" alt="BPMN Diagram" />
+          <div class="diagram-label" style="top: 24px; left: 28px;">📋 Пул: Системный подход</div>
+        </div>
+        <div class="diagram-info">
+          <div class="info-block">
+            <h4>🏊 Структура диаграммы</h4>
+            <ul>
+              <li>1 Пул: «Системный подход в менеджменте»</li>
+              <li>2 Дорожки (Lanes): «Анализ системы» и «Синтез и управление»</li>
+              <li>8 задач (Tasks), 2 шлюза (Gateways)</li>
+              <li>1 стартовое и 1 конечное событие</li>
+            </ul>
+          </div>
+          <div class="info-block green-border">
+            <h4>🔄 Циклическая логика</h4>
+            <p>Схема содержит <strong>два цикла обратной связи</strong>: проверка полноты декомпозиции (шлюз 1) и контроль достижения цели (шлюз 2). Это классический паттерн PDCA (Plan-Do-Check-Act).</p>
+          </div>
+          <div class="info-block blue-border">
+            <h4>📌 Ключевая особенность</h4>
+            <p>Аннотация «Учитывать эмерджентность (целое > суммы частей)» — пример использования <strong>артефактов</strong> BPMN для добавления контекста без влияния на поток управления.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: Lane 1 analysis -->
+  <div class="slide" data-slide="6">
+    <div class="slide-number">06 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Дорожка 1</div>
+      <h2 class="slide-title"><span class="accent">Анализ системы</span> — декомпозиция</h2>
+    </div>
+    <div class="slide-content">
+      <div class="lane-viz">
+        <div class="lane-header">
+          <span style="color: var(--blue);">🔵</span> Дорожка 1: Анализ системы
+        </div>
+        <div class="lane-body lane-1">
+          <div class="lane-node" style="background: rgba(16,185,129,0.2); border: 1px solid var(--green); color: var(--green); border-radius: 20px;">▶ Старт</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-blue">Выявление проблемы и цели</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-blue">Определение границ</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-blue">Декомпозиция на элементы</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node gateway-purple">◆ Шлюз 1: Полнота?</div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top: 24px;">
+        <div class="col-section">
+          <h3>📋 Задачи дорожки</h3>
+          <ul>
+            <li><span class="bullet blue"></span><strong>T1:</strong> Выявить управленческую проблему и сформулировать цель системы</li>
+            <li><span class="bullet blue"></span><strong>T2:</strong> Определить контекст, границы системы и надсистемы</li>
+            <li><span class="bullet blue"></span><strong>T3:</strong> Декомпозировать систему на подсистемы с учётом эмерджентности</li>
+            <li><span class="bullet purple"></span><strong>G1:</strong> Проверить полноту и корректность декомпозиции</li>
+          </ul>
+        </div>
+        <div class="col-section">
+          <h3>🔄 Цикл обратной связи</h3>
+          <ul>
+            <li><span class="bullet amber"></span>Если декомпозиция <strong>неполна</strong> → возврат к T3 для уточнения состава элементов</li>
+            <li><span class="bullet green"></span>Если декомпозиция <strong>корректна</strong> → переход в Дорожку 2 (Синтез)</li>
+            <li><span class="bullet blue"></span>Это итеративный процесс — типичный паттерн для аналитических задач</li>
+          </ul>
+          <div class="code-block">
+            <span class="code-line"><span class="code-comment">// Шлюз 1: Проверка полноты</span></span>
+            <span class="code-line"><span class="code-keyword">ПОКА</span> (НЕ <span class="code-function">является_полной</span>(элементы))</span>
+            <span class="code-line">&nbsp;&nbsp;элементы = <span class="code-function">уточнить_состав</span>(элементы)</span>
+            <span class="code-line"><span class="code-keyword">КОНЕЦ_ЦИКЛА</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Lane 2 synthesis -->
+  <div class="slide" data-slide="7">
+    <div class="slide-number">07 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Дорожка 2</div>
+      <h2 class="slide-title"><span class="accent">Синтез и управление</span> — цикл PDCA</h2>
+    </div>
+    <div class="slide-content">
+      <div class="lane-viz">
+        <div class="lane-header">
+          <span style="color: var(--green);">🟢</span> Дорожка 2: Синтез и управление
+        </div>
+        <div class="lane-body lane-2">
+          <div class="lane-node task-green">Анализ связей и потоков</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-green">Моделирование поведения</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-green">Разработка решений</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-green">Внедрение изменений</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node task-green">Контроль результатов</div>
+          <span class="mini-arrow">→</span>
+          <div class="lane-node gateway-purple">◆ Шлюз 2: Цель?</div>
+        </div>
+      </div>
+
+      <div class="flow-diagram" style="margin-top: 24px;">
+        <div class="flow-node start">▶ Старт</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node task">T4: Анализ потоков</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node task">T5: Моделирование</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node task">T6: Разработка решений</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node task">T7: Внедрение</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node task">T8: Контроль</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node gateway">◆ Цель достигнута?</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node end">⏹ Конец</div>
+      </div>
+
+      <div class="highlight-box">
+        <div class="h-icon">🔁</div>
+        <p><strong>Внешний цикл:</strong> Если цель не достигнута — возврат к T6 (скорректировать решения) → T7 (внедрить) → T8 (проконтролировать). Это реализация цикла <strong>PDCA</strong> (Plan-Do-Check-Act) в нотации BPMN.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Cross-lane flows -->
+  <div class="slide" data-slide="8">
+    <div class="slide-number">08 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Архитектура</div>
+      <h2 class="slide-title">Междорожечные <span class="accent">переходы</span> и циклы</h2>
+    </div>
+    <div class="slide-content">
+      <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="card animate-in delay-1" style="border-top: 3px solid var(--blue);">
+          <div class="card-icon blue">1️⃣</div>
+          <div class="card-title">Анализ → Синтез</div>
+          <div class="card-desc">После успешной декомпозиции (Шлюз 1 = «Да») поток переходит из Дорожки 1 в Дорожку 2 к задаче T4 «Анализ связей и потоков».</div>
+        </div>
+        <div class="card animate-in delay-2" style="border-top: 3px solid var(--green);">
+          <div class="card-icon green">2️⃣</div>
+          <div class="card-title">Синтез → Анализ (внедрение)</div>
+          <div class="card-desc">После разработки решений (T6) поток возвращается в Дорожку 1 к задаче T7 «Внедрение изменений» — физическое действие в системе.</div>
+        </div>
+        <div class="card animate-in delay-3" style="border-top: 3px solid var(--purple);">
+          <div class="card-icon purple">3️⃣</div>
+          <div class="card-title">Анализ → Синтез (контроль)</div>
+          <div class="card-desc">После внедрения (T7) поток возвращается в Дорожку 2 к T8 «Контроль результатов» и Шлюзу 2 для оценки достижения цели.</div>
+        </div>
+      </div>
+
+      <div class="code-block" style="margin-top: 24px;">
+        <span class="code-line"><span class="code-comment">// Полный цикл процесса</span></span>
+        <span class="code-line"><span class="code-variable">Старт</span> → T1(Проблема) → T2(Границы) → T3(Декомпозиция)</span>
+        <span class="code-line">→ <span class="code-keyword">G1</span>(Полнота?) → <span class="code-string">"Нет"</span>: ↩ T3 | <span class="code-string">"Да"</span>: → T4(Потоки)</span>
+        <span class="code-line">→ T5(Модель) → T6(Решения) → <span class="code-variable">Дорожка 1</span>: T7(Внедрение)</span>
+        <span class="code-line">→ <span class="code-variable">Дорожка 2</span>: T8(Контроль) → <span class="code-keyword">G2</span>(Цель?)</span>
+        <span class="code-line">→ <span class="code-string">"Нет"</span>: ↩ T6→T7→T8 | <span class="code-string">"Да"</span>: → <span class="code-variable">Конец</span> ✅</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Where BPMN is used -->
+  <div class="slide" data-slide="9">
+    <div class="slide-number">09 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Применение</div>
+      <h2 class="slide-title">Где <span class="accent">применяется</span> BPMN?</h2>
+    </div>
+    <div class="slide-content">
+      <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="card animate-in delay-1">
+          <div class="card-icon amber">🏦</div>
+          <div class="card-title">Финансы и банкинг</div>
+          <div class="card-desc">Оформление кредитов, открытие счетов, комплаенс-процедуры, скоринг клиентов.</div>
+        </div>
+        <div class="card animate-in delay-2">
+          <div class="card-icon green">🛒</div>
+          <div class="card-title">Ритейл и логистика</div>
+          <div class="card-desc">Управление цепочками поставок, обработка возвратов, взаимодействие с поставщиками.</div>
+        </div>
+        <div class="card animate-in delay-3">
+          <div class="card-icon blue">💻</div>
+          <div class="card-title">IT и разработка</div>
+          <div class="card-desc">Процессы техподдержки, CI/CD пайплайны, согласование технических требований.</div>
+        </div>
+        <div class="card animate-in delay-1">
+          <div class="card-icon purple">🏛️</div>
+          <div class="card-title">Государственный сектор</div>
+          <div class="card-desc">Регламентация госуслуг, процессы зачисления студентов, выдачи документов.</div>
+        </div>
+        <div class="card animate-in delay-2">
+          <div class="card-icon cyan">🏭</div>
+          <div class="card-title">Производство</div>
+          <div class="card-desc">Согласование этапов проектирования, управление закупками и контролем качества.</div>
+        </div>
+        <div class="card animate-in delay-3">
+          <div class="card-icon red">📊</div>
+          <div class="card-title">Менеджмент</div>
+          <div class="card-desc">Системный анализ, стратегическое планирование, управление изменениями (как в примере схемы).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: Pros and Cons -->
+  <div class="slide" data-slide="10">
+    <div class="slide-number">10 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Оценка</div>
+      <h2 class="slide-title">Плюсы и <span class="accent">минусы</span> BPMN</h2>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div class="col-section" style="border-top: 3px solid var(--green);">
+          <h3>✅ Преимущества</h3>
+          <ul>
+            <li><span class="bullet green"></span><strong>Универсальность:</strong> Снижает риски недопонимания между бизнесом и разработкой</li>
+            <li><span class="bullet green"></span><strong>Автоматизация:</strong> BPMN 2.0 модели исполняемы — загрузка в Camunda, Flowable без доп. кода</li>
+            <li><span class="bullet green"></span><strong>Выявление узких мест:</strong> Визуализация помогает найти избыточные шаги и логические ошибки до внедрения</li>
+            <li><span class="bullet green"></span><strong>Масштабируемость:</strong> Подпроцессы (Collapsed Sub-Process) позволяют описывать многоуровневые процессы</li>
+          </ul>
+        </div>
+        <div class="col-section" style="border-top: 3px solid var(--red);">
+          <h3>⚠️ Недостатки</h3>
+          <ul>
+            <li><span class="bullet red"></span><strong>Перегруженность:</strong> При большом числе участников — «лапша из стрелок», трудная для восприятия</li>
+            <li><span class="bullet red"></span><strong>Порог входа:</strong> Полное изучение спецификации BPMN 2.0 требует значительного времени</li>
+            <li><span class="bullet red"></span><strong>Ограниченная выразительность:</strong> Не описывает стоимость операций и глубокую оргструктуру (для этого — IDEF0, ArchiMate)</li>
+            <li><span class="bullet red"></span><strong>Риск «Бога-аналитика»:</strong> Попытка указать все исключения в одной модели</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value">80%</div>
+          <div class="stat-label">задач решаются базовыми элементами</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">2.0</div>
+          <div class="stat-label">текущая версия стандарта</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">ISO</div>
+          <div class="stat-label">международная сертификация</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">∞</div>
+          <div class="stat-label">масштабируемость через подпроцессы</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: Tools -->
+  <div class="slide" data-slide="11">
+    <div class="slide-number">11 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Инструменты</div>
+      <h2 class="slide-title">Инструменты и <span class="accent">ресурсы</span></h2>
+    </div>
+    <div class="slide-content">
+      <div class="tools-grid">
+        <div class="tool-card animate-in delay-1">
+          <div class="tool-icon">🎨</div>
+          <div class="tool-info">
+            <h4>bpmn-io/bpmn-js</h4>
+            <p>Самый популярный open-source toolkit для рендеринга и редактирования BPMN 2.0 в браузере. Основа многих веб-редакторов.</p>
+            <span class="tool-tag open">Open Source</span>
+          </div>
+        </div>
+        <div class="tool-card animate-in delay-2">
+          <div class="tool-icon">⚙️</div>
+          <div class="tool-info">
+            <h4>Camunda Modeler</h4>
+            <p>Мощный десктопный редактор для BPMN, DMN и форм. Отраслевой стандарт для моделирования и исполнения процессов.</p>
+            <span class="tool-tag open">Open Source</span>
+          </div>
+        </div>
+        <div class="tool-card animate-in delay-3">
+          <div class="tool-icon">📦</div>
+          <div class="tool-info">
+            <h4>awesome-bpm-tools</h4>
+            <p>Курируемый сообществом список инструментов BPM: движки (Camunda, Operaton), библиотеки тестирования, линтинг (bpmnlint).</p>
+            <span class="tool-tag open">Open Source</span>
+          </div>
+        </div>
+        <div class="tool-card animate-in delay-4">
+          <div class="tool-icon">🤖</div>
+          <div class="tool-info">
+            <h4>bpmn-assistant (LLM)</h4>
+            <p>Экспериментальный проект: генерация и редактирование BPMN-диаграмм по текстовому описанию на естественном языке с помощью AI.</p>
+            <span class="tool-tag ai">AI-powered</span>
+          </div>
+        </div>
+      </div>
+      <div class="highlight-box" style="margin-top: 20px;">
+        <div class="h-icon">🚀</div>
+        <p><strong>Рекомендация для старта:</strong> Установите <strong>Camunda Modeler</strong> или откройте онлайн-редактор <strong>bpmn.io</strong> — сразу практикуйтесь на реальных примерах из вашей предметной области.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: Tips & Conclusion -->
+  <div class="slide" data-slide="12">
+    <div class="slide-number">12 / 12</div>
+    <div class="slide-header">
+      <div class="slide-tag">Практика 2026</div>
+      <h2 class="slide-title">Советы и <span class="accent">тренды</span></h2>
+    </div>
+    <div class="slide-content">
+      <div class="tips-container">
+        <div class="tip-card animate-in delay-1">
+          <div class="tip-number">01</div>
+          <h4>Правило «Одного экрана»</h4>
+          <p>Если схема не помещается на один экран или лист A4 — используйте декомпозицию. Выносите сложные участки в «Свёрнутые подпроцессы» (Collapsed Sub-Process).</p>
+        </div>
+        <div class="tip-card animate-in delay-2">
+          <div class="tip-number">02</div>
+          <h4>BPMN + Process Mining</h4>
+          <p>Современный тренд: автоматическое извлечение схем из логов информационных систем. BPMN становится Digital Twin реального процесса.</p>
+        </div>
+        <div class="tip-card animate-in delay-3">
+          <div class="tip-number">03</div>
+          <h4>AI-ассистенты</h4>
+          <p>Генерация черновиков BPMN по текстовому промпту уже работает стабильно. Не заменяет аналитика, но ускоряет создание As-Is схемы в разы.</p>
+        </div>
+        <div class="tip-card animate-in delay-4">
+          <div class="tip-number">04</div>
+          <h4>BPMN + DMN + Текст</h4>
+          <p>Не пытайтесь указать всё в одной модели. Для технических спецификаций: <strong>BPMN</strong> (поток) + <strong>DMN</strong> (решения) + текст (требования).</p>
+        </div>
+      </div>
+
+      <div class="highlight-box" style="margin-top: 24px;">
+        <div class="h-icon">🎓</div>
+        <p><strong>Ваша схема</strong> — отличный пример применения BPMN для описания системного подхода в менеджменте: два пула, циклы обратной связи, аннотации. Она демонстрирует, как BPMN может визуализировать не только бизнес-процессы, но и методологии управления.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav-controls">
+  <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">‹</button>
+  <div class="dots-nav" id="dotsNav"></div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="slide-counter" id="slideCounter">1 / 12</div>
+  <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">›</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 1;
+
+  // Create dots
+  const dotsNav = document.getElementById('dotsNav');
+  for (let i = 1; i <= totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot-nav' + (i === 1 ? ' active' : '');
+    dot.onclick = () => goToSlide(i);
+    dotsNav.appendChild(dot);
+  }
+
+  function updateSlide() {
+    slides.forEach((slide, index) => {
+      const slideNum = index + 1;
+      slide.classList.remove('active', 'exit-left');
+      if (slideNum === currentSlide) {
+        slide.classList.add('active');
+      } else if (slideNum < currentSlide) {
+        slide.classList.add('exit-left');
+      }
+    });
+
+    // Update dots
+    document.querySelectorAll('.dot-nav').forEach((dot, index) => {
+      dot.classList.toggle('active', index + 1 === currentSlide);
+    });
+
+    // Update progress
+    const progress = (currentSlide / totalSlides) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+    document.getElementById('slideCounter').textContent = currentSlide + ' / ' + totalSlides;
+
+    // Update buttons
+    document.getElementById('prevBtn').disabled = currentSlide === 1;
+    document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+
+    // Re-trigger animations
+    const activeSlide = document.querySelector('.slide.active');
+    if (activeSlide) {
+      const animElements = activeSlide.querySelectorAll('.animate-in');
+      animElements.forEach(el => {
+        el.style.animation = 'none';
+        el.offsetHeight; // trigger reflow
+        el.style.animation = '';
+      });
+    }
+  }
+
+  function changeSlide(direction) {
+    const newSlide = currentSlide + direction;
+    if (newSlide >= 1 && newSlide <= totalSlides) {
+      currentSlide = newSlide;
+      updateSlide();
+    }
+  }
+
+  function goToSlide(num) {
+    currentSlide = num;
+    updateSlide();
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      changeSlide(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      changeSlide(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(1);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(totalSlides);
+    }
+  });
+
+  // Touch support
+  let touchStartX = 0;
+  let touchEndX = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    touchEndX = e.changedTouches[0].screenX;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) changeSlide(1);
+      else changeSlide(-1);
+    }
+  }, { passive: true });
+
+  // Initialize
+  updateSlide();
+</script>
+
+</body>
+</html>
